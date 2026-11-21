@@ -190,15 +190,11 @@
   "settings.general": "Allgemein",
   "settings.uiLang": "Sprache der Oberfläche",
   "settings.uiLangAuto": "Wie der Browser",
-  "settings.theme": "Design",
   "settings.tmdb": "TMDB",
   "settings.tmdbSet": "✓ eingerichtet",
   "settings.tmdbMissing": "Key fehlt",
   "settings.advanced": "Erweitert",
   "settings.advancedRow": "Addon-Timeout, HLS-Umwandlungen",
-  "theme.auto": "Automatisch",
-  "theme.light": "Hell",
-  "theme.dark": "Dunkel",
   "addons.lead": "Die Stremio-Addons, aus denen NoStream seine Quellen holt. Die Manifest-URL genügt: Der Name wird automatisch gelesen.",
   "addons.url": "Manifest-URL",
   "addons.add": "Addon hinzufügen",
@@ -452,5 +448,14 @@
   "dlsrc.inactive": "inaktiv",
   "dlsrc.add": "{name} zu bevorzugten hinzufügen",
   "dlsrc.remove": "{name} aus bevorzugten entfernen",
-  "dlsrc.moveUp": "{name} nach oben"
+  "dlsrc.moveUp": "{name} nach oben",
+  "detail.episodesCount": {
+    "one": "1 Folge",
+    "other": "{n} Folgen"
+  },
+  "detail.onDevice": "{n} geladen",
+  "pill.queued": {
+    "one": "1 in der Warteschlange",
+    "other": "{n} in der Warteschlange"
+  }
 }

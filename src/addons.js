@@ -1,5 +1,7 @@
 const TMDB_BASE = 'https://api.themoviedb.org/3';
-const IMAGE_BASE = 'https://image.tmdb.org/t/p/w200';
+const IMAGE_BASE = 'https://image.tmdb.org/t/p/w342';      // locandine
+const BACKDROP_BASE = 'https://image.tmdb.org/t/p/w1280';  // sfondo della scheda titolo
+const STILL_BASE = 'https://image.tmdb.org/t/p/w300';      // fotogrammi degli episodi
 const FETCH_TIMEOUT_MS = 30000;
 
 const config = require('./config');
@@ -63,7 +65,8 @@ async function searchMulti(query, apiKey, language) {
       originalTitle: r.original_title || r.original_name || null,
       year: (r.release_date || r.first_air_date || '').slice(0, 4) || null,
       overview: r.overview || '',
-      posterUrl: r.poster_path ? IMAGE_BASE + r.poster_path : null
+      posterUrl: r.poster_path ? IMAGE_BASE + r.poster_path : null,
+      backdropUrl: r.backdrop_path ? BACKDROP_BASE + r.backdrop_path : null
     }));
 }
 
@@ -111,7 +114,7 @@ async function getEpisodes(tmdbId, season, apiKey, language) {
     overview: e.overview || '',
     airDate: e.air_date || null,
     runtime: e.runtime || null,
-    stillUrl: e.still_path ? IMAGE_BASE + e.still_path : null
+    stillUrl: e.still_path ? STILL_BASE + e.still_path : null
   }));
 }
 

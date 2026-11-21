@@ -44,7 +44,8 @@ const ICONS = {
   trash: '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
-  plus: '<path d="M12 5v14M5 12h14"/>'
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  arrow: '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>'
 };
 
 function icon(name) {
@@ -124,16 +125,10 @@ const prefs = { ...PREF_DEFAULTS, ...(storageGet(PREFS_KEY) || {}) };
 function setPref(key, value) {
   prefs[key] = value;
   storageSet(PREFS_KEY, prefs);
-  if (key === 'theme') applyTheme();
 }
 
-const lightQuery = matchMedia('(prefers-color-scheme: light)');
-function applyTheme() {
-  const theme = prefs.theme === 'auto' ? (lightQuery.matches ? 'light' : 'dark') : prefs.theme;
-  document.documentElement.dataset.theme = theme;
-  $('meta[name="theme-color"]').setAttribute('content', theme === 'light' ? '#f6f6f4' : '#0f1015');
-}
-lightQuery.addEventListener('change', () => { if (prefs.theme === 'auto') applyTheme(); });
+// Un solo tema (scuro) dalla direzione «Locandina»: la preferenza `theme` non si usa più.
+function applyTheme() {}
 
 // ============================================================ Scelta automatica della fonte
 
@@ -238,6 +233,7 @@ function route() {
   $all('#tabbar a').forEach(a => a.classList.toggle('active',
     a.dataset.tab === view || ((view === 'detail' || view === 'link') && a.dataset.tab === 'search')));
   $('#tabbar').hidden = view === 'welcome';
+  document.body.classList.toggle('solid-nav', view !== 'detail');
   closeSheet();
   if (view !== 'detail' && view !== 'link') exitSelection(false);
   window.scrollTo(0, 0);
@@ -248,6 +244,31 @@ function route() {
   if (view === 'welcome') renderWelcome();
   if (view === 'link') renderLink();
   updateSelbar();
+  updatePill();
+}
+
+// Pillola con il download in corso: porta alla coda. Non serve nella coda stessa.
+function updatePill() {
+  const pill = $('#pill');
+  if (!pill) return;
+  const view = currentView();
+  const active = queue.items.find(i => ACTIVE.has(i.status));
+  pill.hidden = !active || view === 'downloads' || view === 'welcome';
+  if (pill.hidden) return;
+  const waiting = queue.items.filter(i => i.status === 'pending').length;
+  const pct = progressPct(active);
+  const sig = `${active.id || active.title}|${pct}|${waiting}`;
+  if (pill.dataset.sig === sig) return;
+  pill.dataset.sig = sig;
+  pill.setAttribute('aria-label', t('tab.downloads'));
+  pill.replaceChildren(
+    el('span', { class: 'pp' }, active.posterUrl ? el('img', { src: active.posterUrl, alt: '' }) : null),
+    el('span', { class: 'px' }, [
+      el('b', {}, pct === null ? active.title : `${active.title} · ${pct} %`),
+      el('small', {}, waiting ? t('pill.queued', { n: waiting }) : progressText(active))
+    ]),
+    el('span', { class: 'go' }, icon('arrow'))
+  );
 }
 
 function go(hash) {
@@ -278,7 +299,7 @@ function posterCard(item, meta) {
 function renderSearch() {
   const view = $('#view-search');
   view.innerHTML = '';
-  view.appendChild(el('div', { class: 'appbar' }, [
+  view.appendChild(el('div', { class: 'appbar home-bar' }, [
     el('a', { class: 'logo', href: '#', onclick: e => { e.preventDefault(); state.results = null; state.query = ''; renderSearch(); } },
       [el('img', { src: '/logo.svg', alt: '' }), 'NoStream'])
   ]));
@@ -319,9 +340,7 @@ function renderSearch() {
     return;
   }
 
-  // Pagina iniziale: download in corso, titoli recenti, file pronti sul server
-  body.appendChild(el('div', { id: 'home-active' }));
-  renderHomeActive();
+  // Pagina iniziale: titoli recenti e file pronti sul server (il download in corso è nella pillola)
   const recent = storageGet(RECENT_KEY) || [];
   if (recent.length) {
     body.appendChild(el('div', { class: 'sec' }, [t('home.recent'),
@@ -357,25 +376,6 @@ function renderHomeReady() {
     el('div', { class: 'pt' }, f.title || f.filename),
     el('div', { class: 'pm' }, [formatSize(f.size), t('common.download')].filter(Boolean).join(' · '))
   ]))));
-}
-
-function renderHomeActive() {
-  const box = $('#home-active');
-  if (!box) return;
-  box.innerHTML = '';
-  const active = queue.items.find(i => ACTIVE.has(i.status));
-  if (!active) return;
-  const waiting = queue.items.filter(i => i.status === 'pending').length;
-  const card = el('a', { class: 'card', href: '#download', style: 'display:block;margin-top:14px;text-decoration:none;color:inherit' },
-    el('div', { class: 'row', style: 'border:0;padding:0' }, [
-      el('div', { class: 'thumb' }, active.posterUrl ? el('img', { src: active.posterUrl, alt: '' }) : null),
-      el('div', { class: 'tx' }, [
-        el('b', {}, active.title),
-        el('span', {}, [progressText(active), waiting ? ` · ${t('home.moreQueued', { n: waiting })}` : ''].join('')),
-        progressBar(active)
-      ])
-    ]));
-  box.appendChild(card);
 }
 
 function looksLikeUrl(s) { return /^https?:\/\/\S+$/i.test(s) || /^(www\.)?(youtube\.com|youtu\.be|m\.youtube\.com)\//i.test(s); }
@@ -421,36 +421,56 @@ function openDetail(item) {
   go('#titolo');
 }
 
+// Titoli già scaricati di questa serie o film (per «N sul dispositivo»).
+function doneCountFor(item) {
+  return queue.items.filter(i => i.status === 'done' && i.tmdbId === item.tmdbId && i.type === item.type).length;
+}
+
+function renderFacts() {
+  const box = $('#title-facts');
+  if (!box) return;
+  const item = state.item;
+  const seasons = state.seasons.filter(s => s.seasonNumber > 0).length;
+  const done = doneCountFor(item);
+  box.innerHTML = '';
+  for (const f of [
+    item.year,
+    item.type === 'tv' && seasons ? t('detail.seasons', { n: seasons }) : null,
+    item.type === 'tv' && state.episodes.length ? t('detail.episodesCount', { n: state.episodes.length }) : null,
+    done ? t('detail.onDevice', { n: done }) : null
+  ]) if (f) box.appendChild(el('span', {}, String(f)));
+}
+
 function renderDetail() {
   const item = state.item;
   const view = $('#view-detail');
   view.innerHTML = '';
-  view.appendChild(el('div', { class: 'appbar' }, [
+  view.appendChild(el('div', { class: 'appbar detail-bar' }, [
     el('button', { class: 'icon-btn', type: 'button', 'aria-label': t('common.back'),
-      onclick: () => (history.length > 1 ? history.back() : go('')) }, icon('back')),
-    el('div', { class: 'ttl' }, '')
+      onclick: () => (history.length > 1 ? history.back() : go('')) }, icon('back'))
   ]));
 
-  const overview = el('p', { class: 'overview', onclick: () => overview.classList.toggle('open') }, item.overview || t('detail.noOverview'));
-  view.appendChild(el('div', { class: 'hero' }, [
-    posterEl(item.posterUrl, item.title),
-    el('div', { style: 'min-width:0' }, [
-      el('h2', {}, item.title),
-      el('div', { class: 'meta' }, [item.year, typeLabel(item),
-        item.type === 'tv' && state.seasons.length ? t('detail.seasons', { n: state.seasons.filter(s => s.seasonNumber > 0).length }) : null
-      ].filter(Boolean).join(' · ')),
-      overview
+  // Sfondo: immagine TMDB larga; per i titoli salvati senza, la locandina sfocata
+  const bgUrl = item.backdropUrl || item.posterUrl;
+  const overview = item.overview ? el('p', { class: 'overview', onclick: () => overview.classList.toggle('open') }, item.overview) : null;
+  view.appendChild(el('section', { class: 'title-hero' }, [
+    el('div', { class: 'bd' + (item.backdropUrl ? '' : ' soft') }, bgUrl ? el('img', { src: bgUrl, alt: '' }) : null),
+    el('div', { class: 'in' }, [
+      el('div', { class: 'eyebrow' }, typeLabel(item)),
+      el('h1', {}, item.title),
+      el('div', { class: 'facts', id: 'title-facts' }),
+      overview,
+      el('div', { id: item.type === 'movie' ? 'movie-actions' : 'season-actions' })
     ])
   ]));
+  renderFacts();
 
   if (item.type === 'movie') {
-    view.appendChild(el('div', { id: 'movie-actions' }));
     renderMovieActions();
     return;
   }
 
-  view.appendChild(el('div', { id: 'season-actions' }));
-  view.appendChild(el('div', { class: 'tabs', id: 'season-tabs' }));
+  view.appendChild(el('div', { class: 'tabs seasons', id: 'season-tabs' }));
   view.appendChild(el('div', { id: 'episode-list' }));
   if (state.seasons.length) {
     renderSeasonTabs();
@@ -469,7 +489,7 @@ function renderMovieActions() {
   const q = queueItemFor(queueKey('movie', item.tmdbId));
   box.innerHTML = '';
   const busy = q && (q.status === 'pending' || ACTIVE.has(q.status));
-  box.appendChild(el('div', { class: 'btn-row' }, [
+  box.appendChild(el('div', { class: 'cta' }, [
     busy
       ? el('a', { class: 'btn', href: '#download' }, [icon('clock'), t('detail.inQueue')])
       : el('button', { class: 'btn primary', type: 'button', onclick: () => enqueue([{ item }]) },
@@ -565,11 +585,10 @@ function renderSeasonActions() {
       : todo.length === state.episodes.filter(episodeAired).length
         ? t('detail.downloadSeason', { n: state.season })
         : t('detail.downloadSeasonMissing', { s: state.season, n: todo.length });
-  box.appendChild(el('div', { class: 'btn-row' }, [
+  box.appendChild(el('div', { class: 'cta' }, [
     el('button', { class: 'btn primary', type: 'button', disabled: !todo.length,
       onclick: () => enqueueEpisodes(todo) }, [icon('download'), label]),
-    el('button', { class: 'btn square', type: 'button', title: t('detail.selectEpisodes'), 'aria-label': t('detail.selectEpisodes'),
-      disabled: !state.episodes.length, onclick: () => enterSelection() }, icon('select'))
+    el('button', { class: 'btn', type: 'button', disabled: !state.episodes.length, onclick: () => enterSelection() }, t('detail.selectEpisodes'))
   ]));
 }
 
@@ -582,26 +601,36 @@ function renderEpisodes() {
     list.appendChild(el('div', { class: 'empty' }, t('detail.noEpisodes')));
     return;
   }
-  for (const ep of state.episodes) list.appendChild(episodeRow(ep));
+  list.appendChild(el('div', { class: 'eps' }, state.episodes.map(episodeRow)));
+  renderFacts();
 }
 
 // Aggiorna solo le righe cambiate (la coda chiama questa funzione ogni 2 secondi).
 function refreshEpisodeRows() {
   if (currentView() !== 'detail' || !state.item) return;
   if (state.item.type === 'movie') { renderMovieActions(); return; }
-  for (const row of $all('#episode-list .row')) {
+  for (const row of $all('#episode-list .ep')) {
     const ep = state.episodes.find(e => e.episodeNumber === Number(row.dataset.ep));
     if (!ep) continue;
     const fresh = episodeRow(ep);
     if (fresh.dataset.sig !== row.dataset.sig) row.replaceWith(fresh);
   }
   renderSeasonActions();
+  renderFacts();
 }
 
 function episodeSub(ep, q) {
   if (q) return itemStatusText(q);
   if (!episodeAired(ep)) return t('detail.airsOn', { date: formatDate(ep.airDate) });
   return [ep.runtime ? t('detail.minutes', { n: ep.runtime }) : null, ep.airDate ? formatDate(ep.airDate) : null].filter(Boolean).join(' · ');
+}
+
+function stillEl(ep, extra) {
+  return el('span', { class: 'still' }, [ep.stillUrl ? el('img', { src: ep.stillUrl, alt: '', loading: 'lazy' }) : null, ...[].concat(extra || [])]);
+}
+
+function episodeTitle(ep) {
+  return el('b', {}, [el('span', { class: 'n' }, String(ep.episodeNumber)), ep.name || t('detail.episode', { n: ep.episodeNumber })]);
 }
 
 function episodeRow(ep) {
@@ -614,32 +643,32 @@ function episodeRow(ep) {
     const selectable = aired && (!q || q.status === 'error' || q.status === 'done');
     const on = state.selected.has(n);
     return el('button', {
-      class: 'row tap' + (selectable ? '' : ' disabled'), type: 'button', 'data-ep': n, 'data-sig': `s${on}${selectable}`,
-      disabled: !selectable, onclick: () => toggleSelected(n)
+      class: 'ep sel' + (selectable ? '' : ' disabled'), type: 'button', 'data-ep': n, 'data-sig': `s${on}${selectable}`,
+      disabled: !selectable, 'aria-pressed': on ? 'true' : 'false', onclick: () => toggleSelected(n)
     }, [
-      el('span', { class: 'cb' + (on ? ' on' : '') }, icon('check')),
-      el('span', { class: 'tx' }, [el('b', {}, ep.name || t('detail.episode', { n })), el('span', {}, sub)])
+      stillEl(ep, el('span', { class: 'cb' + (on ? ' on' : '') }, icon('check'))),
+      el('span', { class: 'ep-tx' }, [episodeTitle(ep), el('span', {}, sub)])
     ]);
   }
 
+  const open = () => openSourceSheet({ season: state.season, episode: n, epName: ep.name });
   const sig = q ? `${q.status}|${progressPct(q)}|${sub}` : `none|${aired}`;
-  return el('div', { class: 'row', 'data-ep': n, 'data-sig': sig }, [
-    el('button', { class: 'main tap', type: 'button', disabled: !aired,
-      onclick: () => openSourceSheet({ season: state.season, episode: n, epName: ep.name }) }, [
-      el('span', { class: 'n' }, n),
-      el('span', { class: 'tx' }, [
-        el('b', {}, ep.name || t('detail.episode', { n })),
-        el('span', { class: q && q.status === 'error' ? 'err' : '' }, sub)
-      ])
+  return el('div', { class: 'ep', 'data-ep': n, 'data-sig': sig }, [
+    stillEl(ep, [
+      el('button', { class: 'still-hit', type: 'button', disabled: !aired, 'aria-label': ep.name || t('detail.episode', { n }), onclick: open }),
+      aired ? statusButton(q, () => enqueueEpisodes([ep]), open) : null
     ]),
-    aired ? statusButton(q, () => enqueueEpisodes([ep]), () => openSourceSheet({ season: state.season, episode: n, epName: ep.name })) : null
+    el('button', { class: 'ep-tx', type: 'button', disabled: !aired, onclick: open }, [
+      episodeTitle(ep),
+      el('span', { class: q && q.status === 'error' ? 'err' : '' }, sub)
+    ])
   ]);
 }
 
 // Pulsante rotondo di stato: ↓ (scarica) / in coda / anello di avanzamento / ✓ / errore.
 function statusButton(q, onDownload, onOpen) {
   if (!q) {
-    return el('button', { class: 'dl', type: 'button', 'aria-label': t('common.download'), onclick: onDownload }, icon('arrowDown'));
+    return el('button', { class: 'dl go', type: 'button', 'aria-label': t('common.download'), onclick: onDownload }, icon('arrowDown'));
   }
   if (q.status === 'done') {
     return el('button', { class: 'dl done', type: 'button', 'aria-label': t('status.done'), onclick: onOpen }, icon('check'));
@@ -659,6 +688,7 @@ function statusButton(q, onDownload, onOpen) {
 
 function enterSelection() {
   state.selecting = true;
+  document.body.classList.add('selecting');
   state.selected.clear();
   renderEpisodes();
   renderSelectionHeader();
@@ -668,6 +698,7 @@ function enterSelection() {
 function exitSelection(rerender = true) {
   if (!state.selecting) return;
   state.selecting = false;
+  document.body.classList.remove('selecting');
   state.selected.clear();
   if (rerender && currentView() === 'detail') renderDetail();
   if (rerender && currentView() === 'link') renderLink();
@@ -1422,7 +1453,7 @@ function refreshQueueViews() {
   if (view === 'downloads') renderDownloads();
   if (view === 'detail') refreshEpisodeRows();
   if (view === 'link') refreshLinkRows();
-  if (view === 'search') renderHomeActive();
+  updatePill();
 }
 
 // Tiene acceso lo schermo mentre la coda lavora: con lo schermo spento il browser del
@@ -1684,7 +1715,6 @@ function renderSettings(page) {
   view.appendChild(el('div', { class: 'group' }, [
     selectRow(t('settings.uiLang'), prefs.uiLang || '', [['', t('settings.uiLangAuto')], ...Object.entries(I18N.available)],
       async v => { setPref('uiLang', v); await initI18n(v); translateStatic(); rerender(); }),
-    selectRow(t('settings.theme'), prefs.theme, [['auto', t('theme.auto')], ['light', t('theme.light')], ['dark', t('theme.dark')]], v => { setPref('theme', v); rerender(); }),
     linkRow(t('settings.tmdb'), s.tmdbApiKey ? el('span', { class: 'chip ok' }, t('settings.tmdbSet')) : el('span', { class: 'chip err' }, t('settings.tmdbMissing')), '#impostazioni/tmdb')
   ]));
 

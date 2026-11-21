@@ -38,7 +38,7 @@ function preparedFilename(p) {
   return `${streamer.sanitizeFilename(p.title || p.streamTitle || 'download')}${ext}`;
 }
 
-const APP_VERSION = '2.0.6';
+const APP_VERSION = '2.1.0';
 
 const app = express();
 app.set('etag', false);

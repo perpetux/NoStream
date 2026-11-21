@@ -190,15 +190,11 @@
   "settings.general": "General",
   "settings.uiLang": "Interface language",
   "settings.uiLangAuto": "Same as browser",
-  "settings.theme": "Theme",
   "settings.tmdb": "TMDB",
   "settings.tmdbSet": "✓ set up",
   "settings.tmdbMissing": "key missing",
   "settings.advanced": "Advanced",
   "settings.advancedRow": "Addon timeout, HLS conversions",
-  "theme.auto": "Automatic",
-  "theme.light": "Light",
-  "theme.dark": "Dark",
   "addons.lead": "The Stremio addons NoStream gets its sources from. The manifest URL is enough: the name is read automatically.",
   "addons.url": "Manifest URL",
   "addons.add": "Add addon",
@@ -452,5 +448,14 @@
   "dlsrc.inactive": "inactive",
   "dlsrc.add": "Add {name} to preferred",
   "dlsrc.remove": "Remove {name} from preferred",
-  "dlsrc.moveUp": "Move {name} up"
+  "dlsrc.moveUp": "Move {name} up",
+  "detail.episodesCount": {
+    "one": "1 episode",
+    "other": "{n} episodes"
+  },
+  "detail.onDevice": "{n} downloaded",
+  "pill.queued": {
+    "one": "1 queued",
+    "other": "{n} queued"
+  }
 }

@@ -1,22 +1,12 @@
 <!DOCTYPE html>
-<html lang="it" data-theme="dark">
+<html lang="it">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>NoStream</title>
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta name="theme-color" content="#0f1015">
-<script>
-  // Tema applicato prima del primo disegno, per evitare il lampo chiaro/scuro.
-  (function () {
-    var p = {};
-    try { p = JSON.parse(localStorage.getItem('nostream.prefs')) || {}; } catch (e) {}
-    var t = p.theme || 'auto';
-    if (t === 'auto') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-    document.documentElement.dataset.theme = t;
-  })();
-</script>
+<meta name="theme-color" content="#120e0c">
 <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
@@ -30,11 +20,13 @@
 </main>
 
 <nav class="tabbar" id="tabbar">
+  <a href="#" class="brand" aria-label="NoStream">No<b>Stream</b></a>
   <a href="#" data-tab="search"><span data-icon="search"></span><span data-t="tab.search"></span></a>
   <a href="#download" data-tab="downloads"><span data-icon="download"></span><span data-t="tab.downloads"></span><b id="dl-badge" class="badge" hidden></b></a>
   <a href="#impostazioni" data-tab="settings"><span data-icon="settings"></span><span data-t="tab.settings"></span></a>
 </nav>
 
+<a id="pill" class="pill" href="#download" hidden></a>
 <div id="selbar" class="selbar" hidden></div>
 <div id="sheet-root"></div>
 <div id="toast" class="toast" role="status" hidden></div>

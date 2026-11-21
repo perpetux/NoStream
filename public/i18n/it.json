@@ -190,15 +190,11 @@
   "settings.general": "Generale",
   "settings.uiLang": "Lingua dell'interfaccia",
   "settings.uiLangAuto": "Come il browser",
-  "settings.theme": "Tema",
   "settings.tmdb": "TMDB",
   "settings.tmdbSet": "✓ configurato",
   "settings.tmdbMissing": "manca la key",
   "settings.advanced": "Avanzate",
   "settings.advancedRow": "Timeout addon, conversioni HLS",
-  "theme.auto": "Automatico",
-  "theme.light": "Chiaro",
-  "theme.dark": "Scuro",
   "addons.lead": "Gli addon Stremio da cui NoStream prende le fonti. Basta l'URL del manifest: il nome viene letto da solo.",
   "addons.url": "URL del manifest",
   "addons.add": "Aggiungi addon",
@@ -452,5 +448,14 @@
   "dlsrc.inactive": "non attiva",
   "dlsrc.add": "Aggiungi {name} alle preferite",
   "dlsrc.remove": "Togli {name} dalle preferite",
-  "dlsrc.moveUp": "Sposta su {name}"
+  "dlsrc.moveUp": "Sposta su {name}",
+  "detail.episodesCount": {
+    "one": "1 episodio",
+    "other": "{n} episodi"
+  },
+  "detail.onDevice": "{n} scaricati",
+  "pill.queued": {
+    "one": "1 in coda",
+    "other": "{n} in coda"
+  }
 }

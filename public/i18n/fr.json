@@ -190,15 +190,11 @@
   "settings.general": "Général",
   "settings.uiLang": "Langue de l'interface",
   "settings.uiLangAuto": "Comme le navigateur",
-  "settings.theme": "Thème",
   "settings.tmdb": "TMDB",
   "settings.tmdbSet": "✓ configurée",
   "settings.tmdbMissing": "clé manquante",
   "settings.advanced": "Avancé",
   "settings.advancedRow": "Délai des addons, conversions HLS",
-  "theme.auto": "Automatique",
-  "theme.light": "Clair",
-  "theme.dark": "Sombre",
   "addons.lead": "Les addons Stremio dont NoStream tire ses sources. L'URL du manifeste suffit : le nom est lu automatiquement.",
   "addons.url": "URL du manifeste",
   "addons.add": "Ajouter un addon",
@@ -452,5 +448,14 @@
   "dlsrc.inactive": "inactive",
   "dlsrc.add": "Ajouter {name} aux préférées",
   "dlsrc.remove": "Retirer {name} des préférées",
-  "dlsrc.moveUp": "Monter {name}"
+  "dlsrc.moveUp": "Monter {name}",
+  "detail.episodesCount": {
+    "one": "1 épisode",
+    "other": "{n} épisodes"
+  },
+  "detail.onDevice": "{n} téléchargés",
+  "pill.queued": {
+    "one": "1 en attente",
+    "other": "{n} en attente"
+  }
 }
