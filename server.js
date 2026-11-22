@@ -13,6 +13,7 @@ const prepared = require('./src/prepared');
 const ytdlp = require('./src/ytdlp');
 const nuvio = require('./src/nuvio');
 const plugins = require('./src/plugins');
+const sign = require('./src/sign');
 const i18n = require('./src/i18n');
 const watch = require('./src/watch');
 
@@ -38,7 +39,7 @@ function preparedFilename(p) {
   return `${streamer.sanitizeFilename(p.title || p.streamTitle || 'download')}${ext}`;
 }
 
-const APP_VERSION = '2.1.0';
+const APP_VERSION = '2.1.1';
 
 const app = express();
 app.set('etag', false);
@@ -137,6 +138,8 @@ app.get('/api/streams', asyncRoute(async (req, res) => {
     if (job) s.prepared = prepared.publicView(job, req.lang);
   }
   const unsupported = config.downloadSources().only ? [] : streams.filter(s => !s.supported);
+  // Firma dell'indirizzo: la web app la rimanda con il download, il server accetta solo questi
+  for (const s of ranked) s.sig = sign.signStream(s);
   res.json({ imdbId, stremioId, streams: [...ranked, ...unsupported], errors });
 }));
 
@@ -144,7 +147,8 @@ app.get('/api/streams', asyncRoute(async (req, res) => {
 
 function settingsView(current) {
   return {
-    tmdbApiKey: current.tmdbApiKey,
+    // Mai la chiave in chiaro: basta sapere che c'è (la pagina TMDB mostra solo le ultime cifre)
+    tmdbApiKey: current.tmdbApiKey ? `••••${String(current.tmdbApiKey).slice(-4)}` : '',
     language: current.language,
     concurrentDownloads: current.concurrentDownloads,
     addonTimeoutMs: current.addonTimeoutMs,
@@ -265,16 +269,18 @@ app.post('/api/download-sources', (req, res) => {
   res.json(downloadSourcesView());
 });
 
+// Payload dei link: JSON in base64url (nessun carattere speciale, sopravvive a qualunque
+// ri-codifica imperfetta lungo il tragitto app -> proxy -> server).
 function decodeDownloadPayload(raw) {
   if (!raw) return {};
-  // Formato preferito: base64url (nessun carattere speciale, sopravvive a qualunque
-  // ri-codifica imperfetta lungo il tragitto browser/app -> proxy -> server).
-  try {
-    return JSON.parse(Buffer.from(raw, 'base64url').toString('utf8'));
-  } catch {
-    // Fallback per compatibilità con eventuali link vecchio formato (JSON + encodeURIComponent).
-    return JSON.parse(raw);
-  }
+  const data = JSON.parse(Buffer.from(String(raw), 'base64url').toString('utf8'));
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('payload');
+  return data;
+}
+
+// Payload firmato da questo server? (vedi src/sign.js)
+function signedStream(params) {
+  return (params.sourceUrl || params.externalUrl) && sign.checkStream(params);
 }
 
 function encodeDownloadPayload(payload) {
@@ -288,6 +294,7 @@ async function handleDownload(rawData, req, res) {
   } catch {
     return res.status(400).json({ error: req.t('srv.badData') });
   }
+  if (!signedStream(params)) return res.status(403).json({ error: req.t('srv.badSignature') });
 
   // Ripresa di un download HLS (Nuvio riapre la connessione a ogni cambio di rete): ci si
   // aggancia alla conversione già in corso o finita invece di risolvere di nuovo lo stream
@@ -407,6 +414,7 @@ app.post('/api/prepared', (req, res) => {
     return res.status(400).json({ error: req.t('srv.badData') });
   }
   if (!params.sourceUrl && !params.externalUrl) return res.status(400).json({ error: req.t('srv.noUrl') });
+  if (!signedStream(params)) return res.status(403).json({ error: req.t('srv.badSignature') });
   const job = prepared.ensure(params, { title: params.title, filename: preparedFilename(params) });
   res.status(201).json({ item: prepared.publicView(job, req.lang) });
 });
@@ -513,45 +521,70 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-// Pagina aperta da Nuvio toccando "📦 Prepara sul server" (stream con solo externalUrl,
-// che Nuvio apre nel browser): avvia la preparazione e ne mostra l'avanzamento.
-app.get('/prepare/:data', (req, res) => {
-  let params;
-  try {
-    params = decodeDownloadPayload(req.params.data);
-  } catch {
-    return res.status(400).send(req.t('srv.badLink'));
-  }
-  const job = prepared.ensure(params, { title: params.title, filename: preparedFilename(params) });
-  const pct = job.size ? Math.floor((job.written / job.size) * 100) : 0;
-  const state = {
+// Pagina aperta da Nuvio toccando "📦 Prepara sul server" (Nuvio la apre nel browser).
+// GET mostra lo stato e, se il file non è ancora sul server, il pulsante per prepararlo:
+// un semplice link (anche da un'altra pagina) non avvia più niente da solo. Il pulsante fa
+// POST sullo stesso indirizzo, che avvia la preparazione e torna qui.
+function preparePage(req, res, params, job) {
+  const pct = job && job.size ? Math.floor((job.written / job.size) * 100) : 0;
+  const state = !job ? '' : {
     queued: req.t('srv.prep.queued'),
     running: job.size ? req.t('srv.prep.running', { pct, sent: formatSize(job.written), total: formatSize(job.size) }) : req.t('srv.prep.connecting'),
     done: req.t('srv.prep.done', { size: formatSize(job.size) }),
     failed: req.t('srv.prep.failed', { msg: i18n.errorText(job, req.lang) || '?' })
   }[job.status];
-  const finished = job.status === 'done' || job.status === 'failed';
+  const finished = !job || job.status === 'done' || job.status === 'failed';
+  const startForm = !job || job.status === 'failed'
+    ? `<form method="post"><button type="submit">${escapeHtml(req.t(job ? 'common.retry' : 'srv.prep.start'))}</button></form>` : '';
   res.type('html').send(`<!DOCTYPE html><html lang="${req.lang}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 ${finished ? '' : '<meta http-equiv="refresh" content="4">'}
 <title>NoStream · ${escapeHtml(req.t('srv.prep.title'))}</title>
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
 <style>
-:root{--bg:#f6f6f4;--surface:#fff;--line:#e2e2dc;--text:#17181c;--muted:#676b74;--accent:#f5c542;--ok:#138a56;--err:#d23535}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1015;--surface:#181a22;--line:#2a2d3a;--text:#eceef3;--muted:#959bab;--ok:#3ecf8e;--err:#ff6b6b}}
+:root{--bg:#120e0c;--surface:#1c1613;--line:#3a2e28;--text:#f4ead8;--muted:#b3a593;--accent:#ff5a36;--on-accent:#1a0a05;--ok:#c7d96b;--err:#ff8a7a;color-scheme:dark}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);padding:28px 16px}
 .box{max-width:520px;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px}
-h1{font-size:1.15rem;margin:12px 0 4px}p{line-height:1.5;margin:10px 0}.muted{color:var(--muted);font-size:.95rem}
+h1{font:600 1.5rem/1.15 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;margin:12px 0 4px}p{line-height:1.5;margin:10px 0}.muted{color:var(--muted);font-size:.95rem}
 .bar{height:8px;border-radius:99px;overflow:hidden;background:var(--line)}.bar div{height:100%;background:var(--accent)}
 .ok{color:var(--ok);font-weight:650}.ko{color:var(--err);font-weight:650}
+button{font:700 15px system-ui,sans-serif;height:46px;padding:0 22px;border:0;border-radius:99px;background:var(--accent);color:var(--on-accent);cursor:pointer;margin-top:8px}
 </style></head><body><div class="box">
 <img src="/logo.svg" alt="" width="40" height="40">
 <h1>${escapeHtml(req.t('srv.prep.title'))}</h1>
-<p><strong>${escapeHtml(job.title || job.filename)}</strong></p>
-<div class="bar"><div style="width:${job.status === 'done' ? 100 : pct}%"></div></div>
-<p class="${job.status === 'done' ? 'ok' : job.status === 'failed' ? 'ko' : ''}">${escapeHtml(state)}</p>
-<p class="muted">${escapeHtml(req.t('srv.prep.hint'))}</p>
+<p><strong>${escapeHtml((job && (job.title || job.filename)) || params.title || '')}</strong></p>
+${job ? `<div class="bar"><div style="width:${job.status === 'done' ? 100 : pct}%"></div></div>
+<p class="${job.status === 'done' ? 'ok' : job.status === 'failed' ? 'ko' : ''}">${escapeHtml(state)}</p>` : ''}
+${startForm}
 </div></body></html>`);
+}
+
+function prepareParams(req, res) {
+  let params;
+  try {
+    params = decodeDownloadPayload(req.params.data);
+  } catch {
+    res.status(400).send(req.t('srv.badLink'));
+    return null;
+  }
+  if (!signedStream(params)) {
+    res.status(403).send(req.t('srv.badSignature'));
+    return null;
+  }
+  return params;
+}
+
+app.get('/prepare/:data', (req, res) => {
+  const params = prepareParams(req, res);
+  if (!params) return;
+  preparePage(req, res, params, prepared.get(prepared.keyFor(params)));
+});
+
+app.post('/prepare/:data', (req, res) => {
+  const params = prepareParams(req, res);
+  if (!params) return;
+  prepared.ensure(params, { title: params.title, filename: preparedFilename(params) });
+  res.redirect(303, req.originalUrl);
 });
 
 // ---- Stremio/Nuvio addon (NoStream installato come addon dentro Nuvio) ----
@@ -744,6 +777,7 @@ app.get('/stream/:type/:id.json', addonCors, asyncRoute(async (req, res) => {
       vid: id,
       kind: s.kind
     };
+    payload.sig = sign.signStream(payload);
     // Nuvio dà al file scaricato l'estensione che trova in questo URL.
     const ext = s.kind === 'direct'
       ? (s.url ? streamer.guessExtension(s.url) : '.mp4')
@@ -826,7 +860,9 @@ app.get('/watch/manifest.json', addonCors, (req, res) => {
 
 // Link di riproduzione: /play/<payload>/<nome>. payload = { u: url, h: header, k: kind }.
 function playUrl(req, target, headers, kind, name) {
-  const data = encodeDownloadPayload({ u: target, h: headers || undefined, k: kind });
+  const p = { u: target, h: headers || undefined, k: kind };
+  p.s = sign.signPlay(p);
+  const data = encodeDownloadPayload(p);
   const base = `${publicProtocol(req)}://${req.get('host')}`;
   return `${base}/play/${data}/${encodeURIComponent(name)}`;
 }
@@ -870,6 +906,7 @@ app.get(['/play/:data/:name', '/play/:data'], asyncRoute(async (req, res) => {
   let p;
   try { p = decodeDownloadPayload(req.params.data); } catch { return res.status(400).end(); }
   if (!p.u || !/^https?:\/\//i.test(p.u)) return res.status(400).end();
+  if (!sign.checkPlay(p)) return res.status(403).end();
   if (p.k === 'hls') {
     const proxied = (abs, name) => playUrl(req, abs, p.h, 'hls', name);
     try {

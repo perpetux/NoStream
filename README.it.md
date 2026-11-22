@@ -342,7 +342,9 @@ solo l'immagine `latest`: dopo il `docker pull` riapplica il compose dell'app.
 
 ## Limiti noti
 
-- **Nessuna autenticazione integrata** (vedi [sopra](#raggiungerlo-fuori-casa)).
+- **Nessuna autenticazione integrata** (vedi [sopra](#raggiungerlo-fuori-casa)). I link che NoStream
+  dà a Nuvio e alla web app sono firmati con una chiave salvata in `data/link-key`: il server scarica
+  solo indirizzi proposti da lui. L'immagine Docker gira come utente `node`, non come root.
 - **Torrent/magnet non supportati**: servirebbe un client BitTorrent.
 - **HLS**: dimensione e percentuale si conoscono solo a conversione finita.
 - **CDN legati all'IP**: alcune fonti firmano il link per l'IP di chi lo ha chiesto. Per i

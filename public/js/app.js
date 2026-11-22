@@ -1182,7 +1182,8 @@ function downloadPayload(stream, title, mediaType) {
     title,
     vid: stream.vid,
     mediaType: mediaType === 'tv' ? 'series' : 'movie',
-    kind: stream.kind
+    kind: stream.kind,
+    sig: stream.sig
   };
 }
 

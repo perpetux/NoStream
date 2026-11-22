@@ -402,7 +402,6 @@
   "srv.prep.connecting": "Connecting to the source…",
   "srv.prep.done": "Ready on the server · {size}",
   "srv.prep.failed": "Failed: {msg}",
-  "srv.prep.hint": "You can close this page: the download continues on the server. Go back to Nuvio and reopen the stream list: when it's ready you'll find the entry “✅ Ready on the server”, which downloads in a few seconds.",
   "srv.addon.description": "Download to your device the movies and series found by NoStream's sources",
   "srv.addon.direct": "⬇️ Downloadable",
   "srv.addon.hls": "🔄 Needs converting",
@@ -457,5 +456,7 @@
   "pill.queued": {
     "one": "1 queued",
     "other": "{n} queued"
-  }
+  },
+  "srv.badSignature": "Invalid link: open the title again",
+  "srv.prep.start": "Prepare on the server"
 }

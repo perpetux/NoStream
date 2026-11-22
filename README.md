@@ -338,7 +338,9 @@ On CasaOS/ZimaOS the update button doesn't always recreate the container when on
 
 ## Known limits
 
-- **No built-in authentication** (see [above](#reaching-it-from-outside-home)).
+- **No built-in authentication** (see [above](#reaching-it-from-outside-home)). The links NoStream
+  gives to Nuvio and to the web app are signed with a key kept in `data/link-key`: the server only
+  fetches addresses it offered itself. The Docker image runs as the `node` user, not root.
 - **Torrents/magnets aren't supported**: that would need a BitTorrent client.
 - **HLS**: size and percentage are known only when the conversion ends.
 - **IP-bound CDNs**: some sources sign links for the IP that requested them. For direct

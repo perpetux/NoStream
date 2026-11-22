@@ -108,7 +108,8 @@ function removeAddon(id) {
 
 function updateSettings({ tmdbApiKey, language, concurrentDownloads, addonTimeoutMs, ytdlp }) {
   const cfg = load();
-  if (tmdbApiKey !== undefined) cfg.tmdbApiKey = String(tmdbApiKey).trim();
+  // «••••1234» è la chiave mascherata che il server mostra: lasciata così, non cambia
+  if (tmdbApiKey !== undefined && !String(tmdbApiKey).startsWith('••••')) cfg.tmdbApiKey = String(tmdbApiKey).trim();
   if (language !== undefined) cfg.language = String(language).trim() || 'it-IT';
   if (concurrentDownloads !== undefined) {
     const n = parseInt(concurrentDownloads, 10);

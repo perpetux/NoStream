@@ -402,7 +402,6 @@
   "srv.prep.connecting": "Connexion à la source…",
   "srv.prep.done": "Prêt sur le serveur · {size}",
   "srv.prep.failed": "Échec : {msg}",
-  "srv.prep.hint": "Vous pouvez fermer cette page : le téléchargement continue sur le serveur. Revenez dans Nuvio et rouvrez la liste des streams : quand il sera prêt, vous trouverez l'entrée « ✅ Prêt sur le serveur », qui se télécharge en quelques secondes.",
   "srv.addon.description": "Téléchargez sur votre appareil les films et séries trouvés par les sources de NoStream",
   "srv.addon.direct": "⬇️ Téléchargeable",
   "srv.addon.hls": "🔄 À convertir",
@@ -457,5 +456,7 @@
   "pill.queued": {
     "one": "1 en attente",
     "other": "{n} en attente"
-  }
+  },
+  "srv.badSignature": "Lien non valide : rouvre le titre",
+  "srv.prep.start": "Préparer sur le serveur"
 }

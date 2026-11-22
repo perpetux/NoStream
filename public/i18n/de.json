@@ -402,7 +402,6 @@
   "srv.prep.connecting": "Verbindung zur Quelle…",
   "srv.prep.done": "Bereit auf dem Server · {size}",
   "srv.prep.failed": "Fehlgeschlagen: {msg}",
-  "srv.prep.hint": "Du kannst diese Seite schließen: Der Download läuft auf dem Server weiter. Geh zurück zu Nuvio und öffne die Streamliste erneut: Wenn er fertig ist, findest du den Eintrag „✅ Bereit auf dem Server“, der in wenigen Sekunden heruntergeladen ist.",
   "srv.addon.description": "Lade die Filme und Serien, die die Quellen von NoStream finden, auf dein Gerät",
   "srv.addon.direct": "⬇️ Herunterladbar",
   "srv.addon.hls": "🔄 Wird umgewandelt",
@@ -457,5 +456,7 @@
   "pill.queued": {
     "one": "1 in der Warteschlange",
     "other": "{n} in der Warteschlange"
-  }
+  },
+  "srv.badSignature": "Ungültiger Link: Titel erneut öffnen",
+  "srv.prep.start": "Auf dem Server vorbereiten"
 }
