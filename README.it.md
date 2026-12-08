@@ -99,7 +99,7 @@ docker run -d --name nostream --restart unless-stopped \
   -p 4321:4321 \
   -v "$(pwd)/config.json:/app/config.json" \
   -v "$(pwd)/data:/app/data" \
-  ghcr.io/katergaris/nuviodl:latest
+  ghcr.io/perpetux/nuviodl:latest
 ```
 
 Poi apri `http://<ip-del-server>:4321`.
@@ -113,7 +113,7 @@ Poi apri `http://<ip-del-server>:4321`.
 ### Docker Compose
 
 ```bash
-git clone https://github.com/katergaris/NoStream.git
+git clone https://github.com/perpetux/NoStream.git
 cd NoStream
 cp config.example.json config.json
 docker compose up -d
@@ -133,7 +133,7 @@ già creato e a una cartella dati (es. `/DATA/AppData/nostream/config.json` e
 ### Windows portable
 
 1. Scarica `NoStream-<versione>-windows-x64.zip` dalla pagina
-   [Releases](https://github.com/katergaris/NoStream/releases).
+   [Releases](https://github.com/perpetux/NoStream/releases).
 2. Estrailo in una cartella dove puoi scrivere: Documenti, Desktop, un altro disco, una
    chiavetta. Non in `C:\Programmi`.
 3. Doppio clic su **`NoStream.exe`**: si apre il browser su NoStream. Chiudendo la
@@ -153,7 +153,7 @@ Per aggiornare si sostituiscono `NoStream.exe` e la cartella `app\`. Dettagli ne
 ### Da sorgente
 
 ```bash
-git clone https://github.com/katergaris/NoStream.git
+git clone https://github.com/perpetux/NoStream.git
 cd NoStream
 npm install --omit=dev
 cp config.example.json config.json
@@ -331,7 +331,7 @@ Variabili d'ambiente:
 **Docker**:
 
 ```bash
-docker pull ghcr.io/katergaris/nuviodl:latest
+docker pull ghcr.io/perpetux/nuviodl:latest
 docker compose up -d        # oppure rimuovi e ricrea il container come sopra
 ```
 
@@ -375,7 +375,7 @@ in `public/i18n/<lingua>.json`. L'italiano è la lingua di riferimento.
 
 ## Licenza
 
-[MIT](LICENSE) © 2026 katergaris. Il software è fornito "così com'è", senza garanzie: chi lo
+[MIT](LICENSE) © 2026 perpetux. Il software è fornito "così com'è", senza garanzie: chi lo
 installa è responsabile dell'uso che ne fa e dei contenuti che scarica. Lo zip per Windows
 contiene [ffmpeg](https://ffmpeg.org) (LGPL), [Node.js](https://nodejs.org) e
 [yt-dlp](https://github.com/yt-dlp/yt-dlp) (Unlicense), ognuno con la sua licenza.

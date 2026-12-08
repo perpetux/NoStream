@@ -97,7 +97,7 @@ docker run -d --name nostream --restart unless-stopped \
   -p 4321:4321 \
   -v "$(pwd)/config.json:/app/config.json" \
   -v "$(pwd)/data:/app/data" \
-  ghcr.io/katergaris/nuviodl:latest
+  ghcr.io/perpetux/nuviodl:latest
 ```
 
 Then open `http://<server-ip>:4321`.
@@ -111,7 +111,7 @@ Then open `http://<server-ip>:4321`.
 ### Docker Compose
 
 ```bash
-git clone https://github.com/katergaris/NoStream.git
+git clone https://github.com/perpetux/NoStream.git
 cd NoStream
 cp config.example.json config.json
 docker compose up -d
@@ -131,7 +131,7 @@ and `/DATA/AppData/nostream/data`).
 ### Windows portable
 
 1. Download `NoStream-<version>-windows-x64.zip` from
-   [Releases](https://github.com/katergaris/NoStream/releases).
+   [Releases](https://github.com/perpetux/NoStream/releases).
 2. Unzip it anywhere you can write to: Documents, Desktop, another drive, a USB stick.
    Not `C:\Program Files`.
 3. Double-click **`NoStream.exe`**: the browser opens on NoStream. Closing the small
@@ -151,7 +151,7 @@ To update, replace `NoStream.exe` and the `app\` folder. Details in the
 ### From source
 
 ```bash
-git clone https://github.com/katergaris/NoStream.git
+git clone https://github.com/perpetux/NoStream.git
 cd NoStream
 npm install --omit=dev
 cp config.example.json config.json
@@ -327,7 +327,7 @@ Environment variables:
 **Docker**:
 
 ```bash
-docker pull ghcr.io/katergaris/nuviodl:latest
+docker pull ghcr.io/perpetux/nuviodl:latest
 docker compose up -d        # or remove and re-run the container as above
 ```
 
@@ -389,7 +389,7 @@ curl, unzip, python3) and writes `dist/NoStream-<version>-windows-x64.zip`. GitH
 builds it on every push to `v2` and on `v*` tags, tests it on a real Windows machine and
 publishes it to Releases.
 
-**Images**: every push to `main` publishes `ghcr.io/katergaris/nuviodl:latest`.
+**Images**: every push to `main` publishes `ghcr.io/perpetux/nuviodl:latest`.
 
 Main API (JSON):
 
@@ -423,7 +423,7 @@ working, and translations.
 
 ## License
 
-[MIT](LICENSE) © 2026 katergaris. The software is provided "as is", without warranty:
+[MIT](LICENSE) © 2026 perpetux. The software is provided "as is", without warranty:
 whoever installs it is responsible for how it's used and for the content it downloads.
 The Windows zip includes [ffmpeg](https://ffmpeg.org) (LGPL), [Node.js](https://nodejs.org)
 and [yt-dlp](https://github.com/yt-dlp/yt-dlp) (Unlicense), each under its own license.

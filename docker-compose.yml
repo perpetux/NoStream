@@ -1,6 +1,6 @@
 services:
   nostream:
-    image: ghcr.io/katergaris/nuviodl:latest
+    image: ghcr.io/perpetux/nuviodl:latest
     # build: .   # decommenta (e usa "docker compose up -d --build") per compilare dal sorgente
     container_name: nostream
     restart: unless-stopped
